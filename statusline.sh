@@ -11,6 +11,7 @@ C_GREEN=$'\033[32m'
 C_YELLOW=$'\033[33m'
 C_CYAN=$'\033[36m'
 C_MAGENTA=$'\033[35m'
+C_BLUE=$'\033[94m'
 C_GRAY=$'\033[90m'
 
 CWD=$(echo "$input" | jq -r '.cwd // .workspace.current_dir // "."')
@@ -18,6 +19,15 @@ BRANCH=$(cd "$CWD" 2>/dev/null && git branch --show-current 2>/dev/null)
 [ -z "$BRANCH" ] && BRANCH="-"
 
 MODEL=$(echo "$input" | jq -r '.model.display_name // .model.id // empty')
+
+ACCOUNT=""
+ACCOUNT_FILE="$HOME/.claude.json"
+if [ -r "$ACCOUNT_FILE" ]; then
+  email=$(jq -r '.oauthAccount.emailAddress // empty' "$ACCOUNT_FILE" 2>/dev/null)
+  if [ -n "$email" ] && [ "$email" != "null" ]; then
+    ACCOUNT="${email%%@*}"
+  fi
+fi
 
 fmt_pct() {
   local v
@@ -94,6 +104,7 @@ SEP="${C_GRAY}|${C_RESET}"
 
 parts=()
 [ -n "$MODEL" ] && parts+=("${C_MAGENTA}${MODEL}${C_RESET}")
+[ -n "$ACCOUNT" ] && parts+=("${C_BLUE}@${ACCOUNT}${C_RESET}")
 parts+=("${C_CYAN}${BRANCH}${C_RESET}")
 
 if [ -n "$CTX" ]; then
